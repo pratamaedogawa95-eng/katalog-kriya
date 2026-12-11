@@ -1,8 +1,8 @@
 "use client";
 import TombolDeskripsi from "./TombolDeskripsi";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import UnggahFoto from "./UnggahFoto";
-import { masuk, gantiPassword, simpanProduk, simpanPengaturan, imporProduk, tambahAdmin } from "../app/admin/actions";
+import { masuk, gantiPassword, simpanProduk, simpanPengaturan, simpanBanner, imporProduk, tambahAdmin } from "../app/admin/actions";
 
 function Pesan({ s }) {
   if (!s) return null;
@@ -123,15 +123,36 @@ export function FormPengaturan({ awal }) {
         <Isian label="Jam buka" nama="jam_buka" maxLength={80} defaultValue={v("jam_buka")} />
       </div>
       <Isian label="Nomor WhatsApp (mis. 6281234567890)" nama="nomor_whatsapp" inputMode="numeric" required defaultValue={v("nomor_whatsapp")} />
-      <fieldset className="flex flex-col gap-4"><legend className="mb-1 font-display text-lg font-bold">Banner promo (kosongkan teks untuk menyembunyikan)</legend>
-        <Isian label="Teks promo" nama="promo_teks" maxLength={160} defaultValue={v("promo_teks")} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Isian label="Label tautan" nama="promo_label" maxLength={30} defaultValue={v("promo_label")} />
-          <Isian label="Tautan (#katalog, /kategori/kursi, atau https://…)" nama="promo_tautan" maxLength={200} defaultValue={v("promo_tautan")} />
-        </div>
-      </fieldset>
       <Pesan s={s} />
       <button className="btn-brand w-fit" disabled={tunda}>{tunda ? "Menyimpan…" : "Simpan pengaturan"}</button>
+    </form>
+  );
+}
+
+export function FormBanner({ awal }) {
+  const [s, aksi, tunda] = useActionState(simpanBanner, null);
+  const [teks, setTeks] = useState(awal?.teks ?? "");
+  const [label, setLabel] = useState(awal?.label ?? "");
+  const [tautan, setTautan] = useState(awal?.tautan || "#katalog");
+  return (
+    <form action={aksi} className="panel flex w-full max-w-2xl flex-col gap-4 p-7">
+      <h1 className="font-display text-2xl font-bold">Banner promo</h1>
+      <p className="text-sm text-redam">Banner tampil di paling atas beranda. Kosongkan teks promo untuk menyembunyikannya.</p>
+      <div>
+        <p className="label">Pratinjau</p>
+        <div className="overflow-hidden rounded-lg border border-garis">
+          {teks.trim()
+            ? <div className="bg-kuningan px-5 py-2.5 text-center text-sm font-medium text-teak">{teks}{" "}{label.trim() && <span className="font-bold underline">{label}</span>}</div>
+            : <p className="p-4 text-center text-sm text-redam">Banner disembunyikan karena teks promo kosong.</p>}
+        </div>
+      </div>
+      <Isian label="Teks promo" nama="promo_teks" maxLength={160} value={teks} onChange={(e) => setTeks(e.target.value)} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Isian label="Label tautan" nama="promo_label" maxLength={30} value={label} onChange={(e) => setLabel(e.target.value)} />
+        <Isian label="Tautan (#katalog, /kategori/kursi, atau https://…)" nama="promo_tautan" maxLength={200} value={tautan} onChange={(e) => setTautan(e.target.value)} />
+      </div>
+      <Pesan s={s} />
+      <button className="btn-brand w-fit" disabled={tunda}>{tunda ? "Menyimpan…" : "Simpan banner"}</button>
     </form>
   );
 }

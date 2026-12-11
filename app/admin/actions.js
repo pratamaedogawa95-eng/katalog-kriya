@@ -163,12 +163,9 @@ export async function simpanPengaturan(_, fd) {
   const t = (k, maks) => String(fd.get(k) || "").trim().slice(0, maks);
   const nomor = String(fd.get("nomor_whatsapp") || "").replace(/[\s\-+()]/g, "");
   if (!/^[1-9]\d{7,14}$/.test(nomor)) return { error: "Nomor WhatsApp harus berupa angka format internasional tanpa + dan tanpa 0 di depan (contoh: 6281234567890)." };
-  const tautan = t("promo_tautan", 200);
-  if (tautan && !/^(#|\/(?!\/)|https:\/\/)/.test(tautan)) return { error: "Tautan promo harus diawali #, / atau https://." };
   const baris = {
     id: 1, nama: t("nama", 80) || null, tagline: t("tagline", 160) || null, deskripsi: t("deskripsi", 500) || null,
     alamat: t("alamat", 200) || null, jam_buka: t("jam_buka", 80) || null, nomor_whatsapp: nomor,
-    promo_teks: t("promo_teks", 160), promo_label: t("promo_label", 30), promo_tautan: tautan || "#katalog",
     diubah_pada: new Date().toISOString(),
   };
   const { error } = await sb.from("pengaturan_toko").upsert(baris);
@@ -176,6 +173,20 @@ export async function simpanPengaturan(_, fd) {
   await catat(sb, "Ubah pengaturan toko");
   revalidatePath("/", "layout");
   return { ok: "Pengaturan tersimpan." };
+}
+
+// Banner promo punya menu sendiri. Hanya kolom promo yang diubah; pengaturan toko lain tidak tersentuh.
+export async function simpanBanner(_, fd) {
+  const sb = await wajibAdmin();
+  const t = (k, maks) => String(fd.get(k) || "").trim().slice(0, maks);
+  const tautan = t("promo_tautan", 200);
+  if (tautan && !/^(#|\/(?!\/)|https:\/\/)/.test(tautan)) return { error: "Tautan promo harus diawali #, / atau https://." };
+  const baris = { id: 1, promo_teks: t("promo_teks", 160), promo_label: t("promo_label", 30), promo_tautan: tautan || "#katalog", diubah_pada: new Date().toISOString() };
+  const { error } = await sb.from("pengaturan_toko").upsert(baris);
+  if (error) return { error: "Gagal menyimpan banner. Pastikan SQL migrasi-bonus2 sudah dijalankan." };
+  await catat(sb, baris.promo_teks ? "Ubah banner promo" : "Sembunyikan banner promo");
+  revalidatePath("/", "layout");
+  return { ok: baris.promo_teks ? "Banner promo tersimpan." : "Banner disembunyikan (teks promo kosong)." };
 }
 
 // ---------- US-31: kelola kategori (ganti nama / gabung / kosongkan) ----------

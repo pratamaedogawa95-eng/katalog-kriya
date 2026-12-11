@@ -15,6 +15,7 @@ const MENU = [
   ] },
   { judul: "Pengaturan", item: [
     { href: "/admin/pengaturan", nama: "Pengaturan toko", ikon: "pengaturan" },
+    { href: "/admin/banner-promo", nama: "Banner promo", ikon: "banner" },
   ] },
   { judul: "Akses & audit", item: [
     { href: "/admin/akun", nama: "Akun", ikon: "akun" },
