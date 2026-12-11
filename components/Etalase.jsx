@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import Foto from "./Foto";
+import ProdukSimulasi from "./ProdukSimulasi";
 import { rupiah } from "../lib/format";
 import { useTokoData } from "./TokoKonteks";
 
@@ -102,9 +103,9 @@ export default function Etalase({ produk, ruangan }) {
               {items.map((i) => {
                 const p = produk.find((x) => x.id === i.id);
                 return p && (
-                  <img key={i.uid} src={p.foto_url} alt={p.nama} draggable={false} onPointerDown={(e) => { e.stopPropagation(); turun(e, i.uid); }} onPointerMove={geser} onPointerUp={() => (seret.current = null)}
+                  <ProdukSimulasi key={i.uid} src={p.foto_url} alt={p.nama} onPointerDown={(e) => { e.stopPropagation(); turun(e, i.uid); }} onPointerMove={geser} onPointerUp={() => (seret.current = null)}
                     style={{ left: `${i.x}%`, top: `${i.y}%`, width: `${i.w}%` }}
-                    className={`absolute aspect-square -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-lg object-cover shadow-xl ${i.uid === sel ? "outline-2 outline-offset-2 outline-kuningan outline-dashed" : ""}`} />
+                    className={i.uid === sel ? "outline-2 outline-offset-2 outline-kuningan outline-dashed" : ""} />
                 );
               })}
             </div>
