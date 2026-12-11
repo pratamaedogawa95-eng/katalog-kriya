@@ -11,6 +11,7 @@ const MENU = [
     { href: "/admin", nama: "Dashboard & Produk", ikon: "dashboard", cocok: (p) => p === "/admin" || p.startsWith("/admin/produk") || p.startsWith("/admin/impor") },
     { href: "/admin/kategori", nama: "Kategori", ikon: "kategori" },
     { href: "/admin/ruangan", nama: "Ruangan & tanda", ikon: "ruangan" },
+    { href: "/admin/foto-simulasi", nama: "Foto simulasi", ikon: "kamera" },
     { href: "/admin/ulasan", nama: "Ulasan", ikon: "ulasan" },
   ] },
   { judul: "Pengaturan", item: [

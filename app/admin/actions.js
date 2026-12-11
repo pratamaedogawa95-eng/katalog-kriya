@@ -143,6 +143,33 @@ export async function hapusRuangan(fd) {
   revalidatePath("/"); revalidatePath("/admin/ruangan");
 }
 
+// ---------- Foto simulasi: foto ruangan contoh dengan tag penggunaan (display / simulasi / keduanya) ----------
+const UNTUK = ["display", "simulasi", "keduanya"];
+const SQL_UNTUK = "Pastikan SQL docs/migrasi-foto-simulasi.sql sudah dijalankan di Supabase.";
+
+export async function simpanFotoSimulasi(_, fd) {
+  const sb = await wajibAdmin();
+  const t = (k, maks) => String(fd.get(k) || "").trim().slice(0, maks);
+  const nama = t("nama", 80), foto_url = t("foto_url", 500), jenis = t("jenis", 10), untuk = t("untuk", 10);
+  if (!nama) return { error: "Nama ruangan wajib diisi." };
+  if (!/^(\/(?!\/)|https:\/\/)/.test(foto_url)) return { error: "Unggah foto atau isi link foto (diawali / atau https://)." };
+  if (!["indoor", "outdoor"].includes(jenis) || !UNTUK.includes(untuk)) return { error: "Pilihan jenis atau tag tidak valid." };
+  const { error } = await sb.from("ruangan").insert({ nama, jenis, foto_url, untuk });
+  if (error) return { error: `Gagal menyimpan foto. ${SQL_UNTUK}` };
+  await catat(sb, "Tambah foto simulasi", nama);
+  revalidatePath("/"); revalidatePath("/admin/foto-simulasi"); revalidatePath("/admin/ruangan");
+  return { ok: "Foto tersimpan." };
+}
+
+export async function ubahUntukRuangan(fd) {
+  const sb = await wajibAdmin();
+  const id = String(fd.get("id") || ""), untuk = String(fd.get("untuk") || "");
+  if (!/^\d+$/.test(id) || !UNTUK.includes(untuk)) return;
+  await sb.from("ruangan").update({ untuk }).eq("id", id);
+  await catat(sb, "Ubah tag foto ruangan", `id ${id} → ${untuk}`);
+  revalidatePath("/"); revalidatePath("/admin/foto-simulasi"); revalidatePath("/admin/ruangan");
+}
+
 export async function tambahTanda(ruangan_id, produk_id, x, y) {
   const sb = await wajibAdmin();
   const [a, b, c, d] = [ruangan_id, produk_id, x, y].map(Number);

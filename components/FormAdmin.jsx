@@ -2,7 +2,7 @@
 import TombolDeskripsi from "./TombolDeskripsi";
 import { useActionState, useState } from "react";
 import UnggahFoto from "./UnggahFoto";
-import { masuk, gantiPassword, simpanProduk, simpanPengaturan, simpanBanner, imporProduk, tambahAdmin } from "../app/admin/actions";
+import { masuk, gantiPassword, simpanProduk, simpanPengaturan, simpanBanner, simpanFotoSimulasi, imporProduk, tambahAdmin } from "../app/admin/actions";
 
 function Pesan({ s }) {
   if (!s) return null;
@@ -153,6 +153,26 @@ export function FormBanner({ awal }) {
       </div>
       <Pesan s={s} />
       <button className="btn-brand w-fit" disabled={tunda}>{tunda ? "Menyimpan…" : "Simpan banner"}</button>
+    </form>
+  );
+}
+
+export function FormFotoSimulasi() {
+  const [s, aksi, tunda] = useActionState(simpanFotoSimulasi, null);
+  return (
+    <form action={aksi} className="panel flex flex-col gap-4 p-6">
+      <h2 className="font-display text-xl font-bold">Tambah foto ruangan</h2>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Isian label="Nama ruangan" nama="nama" maxLength={80} required placeholder="mis. Ruang tamu putih" />
+        <div><label htmlFor="jenis" className="label">Jenis</label><select id="jenis" name="jenis" className="input" defaultValue="indoor"><option value="indoor">Indoor</option><option value="outdoor">Outdoor</option></select></div>
+        <div><label htmlFor="untuk" className="label">Dipakai di</label><select id="untuk" name="untuk" className="input" defaultValue="simulasi"><option value="simulasi">Simulasi saja</option><option value="keduanya">Display &amp; simulasi</option><option value="display">Display saja</option></select></div>
+      </div>
+      <div>
+        <Isian label="Link foto" nama="foto_url" placeholder="Terisi otomatis setelah Unggah foto, atau tempel link" />
+        <div className="mt-2"><UnggahFoto target="foto_url" /></div>
+      </div>
+      <Pesan s={s} />
+      <button className="btn-brand w-fit" disabled={tunda}>{tunda ? "Menyimpan…" : "Simpan foto"}</button>
     </form>
   );
 }

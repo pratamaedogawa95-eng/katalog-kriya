@@ -19,7 +19,10 @@ export default function Etalase({ produk, ruangan }) {
   const kanvas = useRef(null);
   const seret = useRef(null);
 
-  const daftar = ruangan.filter((r) => r.jenis === jenis);
+  // Tag foto (kolom "untuk"): display, simulasi, atau keduanya. Tanpa tag = keduanya.
+  const untukDisplay = ruangan.filter((r) => r.untuk !== "simulasi");
+  const contoh = ruangan.filter((r) => r.untuk !== "display" && r.foto_url);
+  const daftar = untukDisplay.filter((r) => r.jenis === jenis);
   const ru = daftar.find((r) => r.id === ruId) || daftar[0];
   const tanda = ru?.tanda?.find((t) => t.id === tId);
   const pAktif = tanda && produk.find((p) => p.id === tanda.produk_id);
@@ -30,6 +33,15 @@ export default function Etalase({ produk, ruangan }) {
     const uid = `${Date.now()}${Math.random()}`;
     setItems((l) => [...l, { uid, id, x: 50, y: 58, w: 24 }]);
     setSel(uid);
+  };
+  const terakhir = useRef(null);
+  const contohAcak = () => {
+    const semua = contoh;
+    if (!semua.length) return;
+    const pil = semua.filter((r) => r.id !== terakhir.current); // jangan ulang yang sama
+    const r = (pil.length ? pil : semua)[Math.floor(Math.random() * (pil.length || semua.length))];
+    terakhir.current = r.id;
+    setLatar(r.foto_url);
   };
   const unggah = (e) => { const f = e.target.files?.[0]; if (f) setLatar(URL.createObjectURL(f)); };
   const turun = (e, uid) => { e.currentTarget.setPointerCapture(e.pointerId); seret.current = uid; setSel(uid); };
@@ -96,7 +108,7 @@ export default function Etalase({ produk, ruangan }) {
                   <div className="flex flex-col items-center gap-3">
                     <p className="font-semibold">Unggah foto ruanganmu</p>
                     <label className="btn-brand">Pilih foto<input type="file" accept="image/*" onChange={unggah} className="sr-only" /></label>
-                    {ru && <button onClick={() => setLatar(ru.foto_url)} className="text-sm font-medium text-brand underline">atau pakai ruangan contoh</button>}
+                    {contoh.length > 0 && <button onClick={contohAcak} className="text-sm font-medium text-brand underline">atau pakai ruangan contoh</button>}
                   </div>
                 </div>
               )}
@@ -112,6 +124,7 @@ export default function Etalase({ produk, ruangan }) {
             <div className="mt-3 flex flex-wrap items-center gap-3">
               {terpilih && <label className="flex items-center gap-2 text-sm font-medium">Ukuran<input type="range" min="8" max="60" value={terpilih.w} onChange={(e) => setItems((l) => l.map((i) => (i.uid === sel ? { ...i, w: Number(e.target.value) } : i)))} /></label>}
               {terpilih && <button onClick={() => { setItems((l) => l.filter((i) => i.uid !== sel)); setSel(null); }} className="btn-bahaya px-3 py-1.5">Hapus item</button>}
+              {contoh.length > 1 && <button onClick={contohAcak} className="btn-garis px-3 py-1.5">Ganti ruangan contoh</button>}
               <button onClick={() => { setItems([]); setSel(null); }} className="btn-garis px-3 py-1.5">Bersihkan item</button>
               <button onClick={() => { setItems([]); setSel(null); setLatar(null); }} className="btn-garis px-3 py-1.5">Kosongkan ruangan</button>
             </div>

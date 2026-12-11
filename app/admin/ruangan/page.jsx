@@ -13,7 +13,7 @@ export default async function Ruangan() {
       <NavAdmin />
       <main className="mx-auto max-w-5xl px-5 py-10">
         <h1 className="mb-6 font-display text-2xl font-bold">Ruangan &amp; tanda (+)</h1>
-        <EditorRuangan ruangan={ruangan || []} produk={produk || []} />
+        <EditorRuangan ruangan={(ruangan || []).filter((r) => r.untuk !== "simulasi")} produk={produk || []} />
       </main>
     </>
   );
