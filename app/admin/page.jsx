@@ -1,5 +1,5 @@
 import Link from "next/link";
-import NavAdmin from "../../components/NavAdmin";
+import Ikon from "../../components/IkonAdmin";
 import Foto from "../../components/Foto";
 import { TombolHapus } from "../../components/FormAdmin";
 import { dbSesi } from "../../lib/supabase/sesi";
@@ -31,17 +31,18 @@ export default async function Admin({ searchParams }) {
 
   const l = semua || [];
   const st = (p) => p.stok ?? 0;
-  const ringkas = [
-    ["Produk", l.length],
-    ["Total stok", l.reduce((a, p) => a + st(p), 0)],
-    ["Stok habis", l.filter((p) => st(p) === 0).length],
-    ["Stok menipis (≤ 5)", l.filter((p) => st(p) > 0 && st(p) <= 5).length],
-    ["Kategori", new Set(l.map((p) => p.kategori).filter(Boolean)).size],
-    ["Ruangan", nRuang ?? 0],
-    ["Tanda (+)", nTanda ?? 0],
-    ["Ulasan menunggu", nUlasan ?? 0],
-    ["Nilai stok", rupiah(l.reduce((a, p) => a + p.harga * st(p), 0))],
+  const aktif = l.filter((p) => p.aktif !== false).length;
+  const habis = l.filter((p) => st(p) === 0).length;
+  const menipis = l.filter((p) => st(p) > 0 && st(p) <= 5).length;
+  const kartu = [
+    ["Produk", l.length, `${aktif} aktif · ${l.length - aktif} nonaktif`, "produk"],
+    ["Total stok", l.reduce((a, p) => a + st(p), 0), `${habis} habis · ${menipis} menipis`, "stok"],
+    ["Ruangan", nRuang ?? 0, `${nTanda ?? 0} tanda (+)`, "ruangan"],
+    ["Ulasan", nUlasan ?? 0, "menunggu moderasi", "ulasan"],
   ];
+  const nilaiStok = rupiah(l.reduce((a, p) => a + p.harga * st(p), 0));
+  const perKategori = Object.entries(l.reduce((h, p) => { if (p.kategori) h[p.kategori] = (h[p.kategori] || 0) + 1; return h; }, {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "id"));
+  const perhatian = l.filter((p) => st(p) <= 5).sort((a, b) => st(a) - st(b)).slice(0, 6);
   const hitung = {};
   (klik || []).forEach((k) => { hitung[k.produk_id] = (hitung[k.produk_id] || 0) + 1; });
   const terlaris = l.map((p) => [p.nama, hitung[p.id] || 0]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -51,18 +52,79 @@ export default async function Admin({ searchParams }) {
 
   return (
     <>
-      <NavAdmin />
       <main className="mx-auto max-w-5xl px-5 py-10">
-        <h1 className="font-display text-2xl font-bold">Ringkasan toko</h1>
-        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {ringkas.map(([k, v]) => <div key={k} className="panel p-4"><p className="text-sm text-redam">{k}</p><p className="mt-1 font-display text-xl font-bold">{v}</p></div>)}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-brand">Pusat kendali toko</p>
+            <h1 className="font-display text-3xl font-bold">Dashboard</h1>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/ruangan" className="btn-garis"><Ikon n="ruangan" className="size-4" />Ruangan &amp; tanda</Link>
+            <Link href="/admin/ulasan" className="btn-garis"><Ikon n="ulasan" className="size-4" />Moderasi ulasan</Link>
+            <Link href="/admin/produk/baru" className="btn-brand"><Ikon n="tambah" className="size-4" />Tambah produk</Link>
+          </div>
         </div>
-        <section className="panel mt-6 p-5" aria-labelledby="judul-terlaris">
-          <h2 id="judul-terlaris" className="font-display text-xl font-bold">Produk terlaris <span className="text-sm font-normal text-redam">(klik WhatsApp 30 hari terakhir: {(klik || []).length})</span></h2>
-          {terlaris.length === 0 ? <p className="mt-3 text-sm text-redam">Belum ada klik. Angka muncul setelah pengunjung menekan “Pesan via WhatsApp” di halaman produk.</p> : (
-            <ol className="mt-3 space-y-2 text-sm">{terlaris.map(([nama, n], i) => <li key={nama} className="flex justify-between gap-3"><span className="truncate">{i + 1}. {nama}</span><b>{n} klik</b></li>)}</ol>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {kartu.map(([k, v, sub, ikon]) => (
+            <div key={k} className="panel p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm text-redam">{k}</p>
+                <span className="grid size-10 place-items-center rounded-lg bg-brand/10 text-brand"><Ikon n={ikon} /></span>
+              </div>
+              <p className="mt-3 font-display text-3xl font-bold">{v}</p>
+              <p className="mt-1 text-sm text-redam">{sub}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-redam">Nilai seluruh stok: <b className="text-tinta">{nilaiStok}</b></p>
+
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <section className="panel p-5" aria-labelledby="judul-kategori">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="judul-kategori" className="font-display text-xl font-bold">Per kategori <span className="text-base font-normal text-redam">({perKategori.length})</span></h2>
+              <Link href="/admin/kategori" className="text-sm font-medium text-brand hover:underline">Kelola kategori</Link>
+            </div>
+            {perKategori.length === 0 ? <p className="mt-4 text-sm text-redam">Belum ada kategori. Isi kategori saat menambah produk.</p> : (
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {perKategori.map(([k, n]) => <li key={k} className="rounded-full border border-garis px-3.5 py-1.5 text-sm">{k} <b className="ml-1">{n}</b></li>)}
+              </ul>
+            )}
+          </section>
+          <section className="panel p-5" aria-labelledby="judul-terlaris">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="judul-terlaris" className="font-display text-xl font-bold">Paling diminati</h2>
+              <span className="text-sm text-redam">Klik WhatsApp 30 hari: {(klik || []).length}</span>
+            </div>
+            {terlaris.length === 0 ? <p className="mt-4 text-sm text-redam">Belum ada klik. Angka muncul setelah pengunjung menekan “Pesan via WhatsApp” di halaman produk.</p> : (
+              <ol className="mt-4 divide-y divide-garis text-sm">
+                {terlaris.map(([nama, n], i) => (
+                  <li key={nama} className="flex items-center gap-3 py-2.5">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-brand/10 text-sm font-semibold text-brand">{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{nama}</span>
+                    <b className="shrink-0 tabular-nums">{n} klik</b>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+
+        <section className="panel mt-4 p-5" aria-labelledby="judul-stok">
+          <h2 id="judul-stok" className="flex items-center gap-2 font-display text-xl font-bold"><Ikon n="peringatan" className="size-5 text-brand" />Stok perlu perhatian</h2>
+          {perhatian.length === 0 ? <p className="mt-3 text-sm text-redam">Semua produk stoknya aman (di atas 5).</p> : (
+            <ul className="mt-3 divide-y divide-garis text-sm">
+              {perhatian.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 py-2.5">
+                  <span className="min-w-0 flex-1 truncate font-medium">{p.nama}</span>
+                  <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${st(p) === 0 ? "bg-red-50 text-red-700" : "bg-brand/10 text-brand"}`}>{st(p) === 0 ? "Habis" : `Sisa ${st(p)}`}</span>
+                  <Link href={`/admin/produk/${p.id}/ubah`} className="btn-garis shrink-0 px-3 py-1.5">Ubah</Link>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
+
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl font-bold">Produk</h2>
           <div className="flex gap-2">
